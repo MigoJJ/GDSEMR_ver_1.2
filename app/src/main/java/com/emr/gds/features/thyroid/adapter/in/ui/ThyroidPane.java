@@ -108,7 +108,15 @@ public class ThyroidPane extends VBox {
     private final ComboBox<ThyroidRiskCalculator.TiRadsFeature> cmbEcho = new ComboBox<>();
     private final ComboBox<ThyroidRiskCalculator.TiRadsFeature> cmbShape = new ComboBox<>();
     private final ComboBox<ThyroidRiskCalculator.TiRadsFeature> cmbMargin = new ComboBox<>();
-    private final ComboBox<ThyroidRiskCalculator.TiRadsFeature> cmbFoci = new ComboBox<>();
+    // Echogenic foci are additive in ACR TI-RADS, so each type is an independent checkbox.
+    private final Map<ThyroidRiskCalculator.TiRadsFeature, CheckBox> fociCheckboxes = new java.util.EnumMap<>(Map.of(
+            ThyroidRiskCalculator.TiRadsFeature.FOCI_MACRO,
+            new CheckBox(ThyroidRiskCalculator.TiRadsFeature.FOCI_MACRO.toString()),
+            ThyroidRiskCalculator.TiRadsFeature.FOCI_RIM,
+            new CheckBox(ThyroidRiskCalculator.TiRadsFeature.FOCI_RIM.toString()),
+            ThyroidRiskCalculator.TiRadsFeature.FOCI_PUNCTATE,
+            new CheckBox(ThyroidRiskCalculator.TiRadsFeature.FOCI_PUNCTATE.toString())
+    ));
     private final Label lblTiRadsResult = new Label("TI-RADS: -");
 
     // Labs
@@ -205,13 +213,6 @@ public class ThyroidPane extends VBox {
         );
         cmbMargin.setPromptText("Margin");
 
-        cmbFoci.getItems().setAll(
-                ThyroidRiskCalculator.TiRadsFeature.FOCI_NONE,
-                ThyroidRiskCalculator.TiRadsFeature.FOCI_MACRO,
-                ThyroidRiskCalculator.TiRadsFeature.FOCI_RIM,
-                ThyroidRiskCalculator.TiRadsFeature.FOCI_PUNCTATE
-        );
-        cmbFoci.setPromptText("Echogenic Foci");
         lblTiRadsResult.setWrapText(true);
         lblTiRadsResult.setStyle("-fx-font-weight: bold; -fx-text-fill: #8e44ad;");
 
@@ -370,7 +371,10 @@ public class ThyroidPane extends VBox {
         tiradsGrid.addRow(1, new Label("Echogenicity:"), cmbEcho);
         tiradsGrid.addRow(2, new Label("Shape:"), cmbShape);
         tiradsGrid.addRow(3, new Label("Margin:"), cmbMargin);
-        tiradsGrid.addRow(4, new Label("Echogenic Foci:"), cmbFoci);
+        VBox fociBox = new VBox(3);
+        fociBox.getChildren().add(new Label("(none checked = none / large comet-tail)"));
+        fociBox.getChildren().addAll(fociCheckboxes.values());
+        tiradsGrid.addRow(4, new Label("Echogenic Foci:"), fociBox);
         
         HBox tiradsBox = new HBox(20, tiradsGrid, lblTiRadsResult);
         HBox.setHgrow(lblTiRadsResult, Priority.ALWAYS);
@@ -531,7 +535,7 @@ public class ThyroidPane extends VBox {
         cmbEcho.setOnAction(e -> updateTiRads());
         cmbShape.setOnAction(e -> updateTiRads());
         cmbMargin.setOnAction(e -> updateTiRads());
-        cmbFoci.setOnAction(e -> updateTiRads());
+        fociCheckboxes.values().forEach(cb -> cb.setOnAction(e -> updateTiRads()));
 
         // Real-time ATA
         chkGrossExt.setOnAction(e -> updateAtaRisk());
@@ -632,12 +636,15 @@ public class ThyroidPane extends VBox {
 
     private void updateTiRads() {
         if (cmbComp.getValue() != null && cmbEcho.getValue() != null && 
-            cmbShape.getValue() != null && cmbMargin.getValue() != null && 
-            cmbFoci.getValue() != null) {
-            
+            cmbShape.getValue() != null && cmbMargin.getValue() != null) {
+
+            List<ThyroidRiskCalculator.TiRadsFeature> foci = fociCheckboxes.entrySet().stream()
+                    .filter(e -> e.getValue().isSelected())
+                    .map(Map.Entry::getKey)
+                    .toList();
             ThyroidRiskCalculator.TiRadsResult res = ThyroidRiskCalculator.calculateTiRads(
-                cmbComp.getValue(), cmbEcho.getValue(), cmbShape.getValue(), 
-                cmbMargin.getValue(), cmbFoci.getValue()
+                cmbComp.getValue(), cmbEcho.getValue(), cmbShape.getValue(),
+                cmbMargin.getValue(), foci
             );
             lblTiRadsResult.setText(String.format("Score: %d\nLevel: %s\nRec: %s", 
                 res.score, res.level, res.recommendation));

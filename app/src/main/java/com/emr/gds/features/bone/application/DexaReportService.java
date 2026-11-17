@@ -42,7 +42,7 @@ public final class DexaReportService {
         if (isTScore) {
             if (score <= -2.5) {
                 sb.append("# Consider bisphosphonate, denosumab, or anabolic therapy.\n");
-            } else if (score <= -1.0) {
+            } else if (score < -1.0) { // must match calculateDiagnosis: T = -1.0 is Normal (WHO)
                 sb.append("# Lifestyle modification, calcium + vitamin D, repeat DEXA in 2–3 years.\n");
             }
         }

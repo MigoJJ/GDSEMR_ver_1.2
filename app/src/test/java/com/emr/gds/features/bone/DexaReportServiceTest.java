@@ -77,6 +77,33 @@ class DexaReportServiceTest {
         assertFalse(report.contains("Lifestyle modification"));
     }
 
+    private static String tScoreReport(double score) {
+        return DexaReportService.generateReport(score, true, 55, "Female", false, true, false, false, false);
+    }
+
+    @Test
+    void testTScoreExactlyMinusOneIsNormalWithoutOsteopeniaComment() {
+        String report = tScoreReport(-1.0);
+        assertTrue(report.contains("Normal Bone Density"));
+        assertFalse(report.contains("Osteopenia"));
+        assertFalse(report.contains("Lifestyle modification"));
+    }
+
+    @Test
+    void testTScoreJustBelowMinusOneIsOsteopeniaWithComment() {
+        String report = tScoreReport(-1.1);
+        assertTrue(report.contains("Osteopenia"));
+        assertTrue(report.contains("Lifestyle modification"));
+    }
+
+    @Test
+    void testTScoreExactlyMinusTwoPointFiveIsOsteoporosis() {
+        String report = tScoreReport(-2.5);
+        assertTrue(report.contains("Osteoporosis"));
+        assertTrue(report.contains("bisphosphonate"));
+        assertFalse(report.contains("Lifestyle modification"));
+    }
+
     @Test
     void testZScoreBelowExpectedRange() {
         String report = DexaReportService.generateReport(
